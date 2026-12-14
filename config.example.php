@@ -10,3 +10,4 @@ define('SMTP_HOST', 'smtp.hostinger.com');
 define('SMTP_PORT', 465);
 define('SMTP_USER', '');
 define('SMTP_PASS', '');
+?>
