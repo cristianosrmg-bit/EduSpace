@@ -5,7 +5,7 @@ require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/seguranca.php';
 
 /**
- * Renderiza o cabeçalho HTML5 comum e a barra de navegação dinâmica.
+ * Renderiza o cabeçalho HTML5 institucional e a barra de navegação.
  */
 function renderHeader(string $titulo = 'EduSpace - Reserva de Salas e Equipamentos'): void
 {
@@ -20,238 +20,320 @@ function renderHeader(string $titulo = 'EduSpace - Reserva de Salas e Equipament
     <title><?= e($titulo) ?></title>
     <style>
         :root {
-            --bg: #f4f7fb;
+            --bg: #f4f5f6;
             --surface: #ffffff;
-            --surface-muted: #f8fafc;
-            --border: #e2e8f0;
-            --text: #0f172a;
-            --muted: #475569;
-            --primary: #1d4ed8;
-            --primary-hover: #1e40af;
-            --primary-soft: #eff6ff;
-            --success-bg: #dcfce7;
-            --success-text: #14532d;
-            --success-border: #bbf7d0;
-            --error-bg: #fee2e2;
-            --error-text: #7f1d1d;
-            --error-border: #fecaca;
+            --surface-alt: #eef1f3;
+            --border: #d8dce0;
+            --text: #1e2429;
+            --muted: #55606b;
+            --accent: #1f3a52;
+            --accent-hover: #162b3d;
+            --ok-bg: #eef6f0;
+            --ok-text: #1f5432;
+            --ok-border: #c5decb;
+            --err-bg: #fbf0f0;
+            --err-text: #7d2525;
+            --err-border: #e5c3c3;
+            --warn-bg: #fbf6ea;
+            --warn-text: #6e4e12;
+            --warn-border: #e6d7ad;
         }
+
         * { box-sizing: border-box; }
+
         body {
             margin: 0;
-            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-            background: var(--bg);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+            font-size: 15px;
+            line-height: 1.5;
+            background-color: var(--bg);
             color: var(--text);
-            line-height: 1.55;
             min-height: 100vh;
             display: flex;
             flex-direction: column;
         }
+
         a {
-            color: var(--primary);
+            color: var(--accent);
             text-decoration: none;
         }
-        a:hover { text-decoration: underline; }
+
+        a:hover {
+            text-decoration: underline;
+        }
+
         .container {
             width: 100%;
-            max-width: 1120px;
+            max-width: 1040px;
             margin: 0 auto;
-            padding: 0 20px;
+            padding: 0 18px;
         }
+
         .site-header {
-            background: var(--surface);
+            background-color: var(--surface);
+            border-top: 3px solid var(--accent);
             border-bottom: 1px solid var(--border);
         }
+
         .header-inner {
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 16px;
-            min-height: 68px;
+            padding: 12px 0;
             flex-wrap: wrap;
-            padding: 8px 0;
         }
+
+        .header-left {
+            display: flex;
+            align-items: baseline;
+            gap: 24px;
+            flex-wrap: wrap;
+        }
+
         .brand {
             display: inline-flex;
-            align-items: center;
-            gap: 10px;
-            font-weight: 700;
-            font-size: 1.15rem;
-            color: var(--text);
+            flex-direction: column;
+            color: var(--accent);
             text-decoration: none;
         }
-        .brand:hover { text-decoration: none; }
-        .brand-mark {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 34px;
-            height: 34px;
-            border-radius: 9px;
-            background: var(--primary);
-            color: #fff;
-            font-size: 0.9rem;
-            font-weight: 800;
+
+        .brand:hover {
+            text-decoration: none;
         }
+
+        .brand-name {
+            font-size: 1.2rem;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            line-height: 1.2;
+        }
+
+        .brand-sub {
+            font-size: 0.76rem;
+            color: var(--muted);
+            font-weight: 400;
+        }
+
         .main-nav {
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 14px;
             flex-wrap: wrap;
         }
+
         .nav-link {
-            color: var(--muted);
-            font-weight: 500;
-            font-size: 0.94rem;
-            padding: 7px 12px;
-            border-radius: 8px;
-        }
-        .nav-link:hover {
-            background: var(--surface-muted);
             color: var(--text);
+            font-size: 0.92rem;
+            font-weight: 500;
+            padding: 3px 0;
+            border-bottom: 2px solid transparent;
+        }
+
+        .nav-link:hover {
+            color: var(--accent);
+            border-bottom-color: var(--accent);
             text-decoration: none;
         }
+
         .auth-actions {
             display: flex;
             align-items: center;
             gap: 10px;
             flex-wrap: wrap;
+            font-size: 0.9rem;
         }
-        .user-pill {
-            font-size: 0.88rem;
+
+        .user-info {
             color: var(--muted);
-            background: var(--surface-muted);
-            border: 1px solid var(--border);
-            padding: 6px 12px;
-            border-radius: 999px;
+            padding-right: 4px;
         }
-        .user-pill strong { color: var(--text); }
-        .user-pill small {
-            color: var(--primary);
+
+        .user-info strong {
+            color: var(--text);
             font-weight: 600;
-            margin-left: 4px;
         }
+
         .btn {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            padding: 8px 16px;
-            border-radius: 8px;
-            font-size: 0.92rem;
-            font-weight: 600;
-            text-decoration: none;
-            border: 1px solid transparent;
+            display: inline-block;
+            padding: 6px 13px;
+            border-radius: 4px;
+            font-size: 0.88rem;
+            font-weight: 500;
+            line-height: 1.35;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--text);
             cursor: pointer;
+            text-decoration: none;
             font-family: inherit;
         }
-        .btn:hover { text-decoration: none; }
-        .btn-outline {
-            background: var(--surface);
-            border-color: var(--border);
-            color: var(--text);
+
+        .btn:hover {
+            background: var(--surface-alt);
+            text-decoration: none;
         }
-        .btn-outline:hover { background: var(--surface-muted); }
+
         .btn-primary {
-            background: var(--primary);
-            color: #fff;
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #ffffff;
         }
+
         .btn-primary:hover {
-            background: var(--primary-hover);
-            color: #fff;
+            background: var(--accent-hover);
+            border-color: var(--accent-hover);
+            color: #ffffff;
         }
+
         .main-content {
             flex: 1;
-            padding: 28px 0 44px;
+            padding: 24px 0 36px;
         }
-        h1 {
-            margin: 0 0 6px;
-            font-size: 1.75rem;
+
+        .page-title {
+            margin: 0 0 4px;
+            font-size: 1.45rem;
+            font-weight: 600;
+            color: var(--text);
         }
-        .subtitle {
-            margin: 0 0 20px;
+
+        .page-subtitle {
+            margin: 0 0 18px;
             color: var(--muted);
+            font-size: 0.94rem;
         }
-        .status-box {
-            padding: 14px 18px;
-            border-radius: 10px;
-            border: 1px solid transparent;
-            margin-bottom: 24px;
-            font-size: 0.95rem;
+
+        .notice {
+            padding: 10px 14px;
+            border-radius: 4px;
+            border: 1px solid var(--border);
+            margin-bottom: 18px;
+            font-size: 0.9rem;
         }
-        .status-ok {
-            background: var(--success-bg);
-            color: var(--success-text);
-            border-color: var(--success-border);
+
+        .notice-ok {
+            background: var(--ok-bg);
+            color: var(--ok-text);
+            border-color: var(--ok-border);
         }
-        .status-err {
-            background: var(--error-bg);
-            color: var(--error-text);
-            border-color: var(--error-border);
+
+        .notice-err {
+            background: var(--err-bg);
+            color: var(--err-text);
+            border-color: var(--err-border);
         }
-        .grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-            gap: 18px;
-        }
-        .card {
+
+        .panel {
             background: var(--surface);
             border: 1px solid var(--border);
-            border-radius: 12px;
-            padding: 20px;
-            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+            border-radius: 4px;
+        }
+
+        .panel-head {
+            padding: 11px 14px;
+            background: var(--surface-alt);
+            border-bottom: 1px solid var(--border);
             display: flex;
-            flex-direction: column;
+            align-items: center;
             justify-content: space-between;
             gap: 12px;
+            flex-wrap: wrap;
         }
-        .card h2 {
-            margin: 8px 0 6px;
-            font-size: 1.08rem;
-        }
-        .card p {
+
+        .panel-head h2 {
             margin: 0;
-            color: var(--muted);
-            font-size: 0.92rem;
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text);
         }
-        .card-meta {
-            padding-top: 10px;
-            border-top: 1px solid var(--border);
-            font-size: 0.85rem;
+
+        .panel-count {
+            font-size: 0.84rem;
             color: var(--muted);
         }
-        .badge {
-            display: inline-block;
-            padding: 3px 10px;
-            border-radius: 999px;
-            font-size: 0.76rem;
-            font-weight: 700;
+
+        .table-wrap {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.91rem;
+        }
+
+        .data-table th,
+        .data-table td {
+            text-align: left;
+            padding: 10px 14px;
+            border-bottom: 1px solid var(--border);
+            vertical-align: top;
+        }
+
+        .data-table th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: var(--muted);
+            font-size: 0.82rem;
             text-transform: uppercase;
             letter-spacing: 0.03em;
         }
-        .badge-sala {
-            background: #dbeafe;
-            color: #1e40af;
+
+        .data-table tbody tr:last-child td {
+            border-bottom: none;
         }
-        .badge-equipamento {
-            background: #ede9fe;
-            color: #5b21b6;
+
+        .data-table tbody tr:hover {
+            background: #fafbfc;
         }
+
+        .tag {
+            display: inline-block;
+            padding: 2px 7px;
+            border-radius: 4px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            border: 1px solid var(--border);
+            background: var(--surface-alt);
+            color: var(--text);
+        }
+
+        .tag-sala {
+            border-color: #c5d1dc;
+            background: #eef3f7;
+            color: var(--accent);
+        }
+
+        .tag-equipamento {
+            border-color: #d6d3ce;
+            background: #f5f4f1;
+            color: #4a453c;
+        }
+
         .site-footer {
             background: var(--surface);
             border-top: 1px solid var(--border);
-            padding: 16px 0;
+            padding: 14px 0;
             color: var(--muted);
-            font-size: 0.88rem;
-            text-align: center;
+            font-size: 0.84rem;
         }
+
+        .footer-inner {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
         @media (max-width: 640px) {
             .header-inner {
-                flex-direction: column;
                 align-items: flex-start;
             }
-            .auth-actions {
-                width: 100%;
-                justify-content: flex-start;
+            .data-table th:nth-child(3),
+            .data-table td:nth-child(3) {
+                min-width: 200px;
             }
         }
     </style>
@@ -259,24 +341,25 @@ function renderHeader(string $titulo = 'EduSpace - Reserva de Salas e Equipament
 <body>
 <header class="site-header">
     <div class="container header-inner">
-        <a href="index.php" class="brand">
-            <span class="brand-mark">ES</span>
-            <span>EduSpace</span>
-        </a>
+        <div class="header-left">
+            <a href="index.php" class="brand">
+                <span class="brand-name">EduSpace</span>
+                <span class="brand-sub">Reserva de Salas e Equipamentos</span>
+            </a>
 
-        <nav class="main-nav" aria-label="Navegação principal">
-            <a href="index.php" class="nav-link">Início</a>
-        </nav>
+            <nav class="main-nav" aria-label="Navegação principal">
+                <a href="index.php" class="nav-link">Recursos</a>
+            </nav>
+        </div>
 
         <div class="auth-actions">
             <?php if ($utilizador !== null): ?>
-                <span class="user-pill">
-                    <strong><?= e($utilizador['nome']) ?></strong>
-                    <small>(<?= e($utilizador['perfil']) ?>)</small>
+                <span class="user-info">
+                    <strong><?= e($utilizador['nome']) ?></strong> (<?= e($utilizador['perfil']) ?>)
                 </span>
-                <a href="logout.php" class="btn btn-outline">Sair</a>
+                <a href="logout.php" class="btn">Sair</a>
             <?php else: ?>
-                <a href="login.php" class="btn btn-outline">Entrar</a>
+                <a href="login.php" class="btn">Entrar</a>
                 <a href="registo.php" class="btn btn-primary">Registar</a>
             <?php endif; ?>
         </div>
@@ -288,7 +371,7 @@ function renderHeader(string $titulo = 'EduSpace - Reserva de Salas e Equipament
 }
 
 /**
- * Renderiza o rodapé HTML5 comum da aplicação.
+ * Renderiza o rodapé HTML5 institucional da aplicação.
  */
 function renderFooter(): void
 {
@@ -296,8 +379,9 @@ function renderFooter(): void
 </main>
 
 <footer class="site-footer">
-    <div class="container">
-        EduSpace &bull; Programação para a Web em PHP
+    <div class="container footer-inner">
+        <span>EduSpace — Portal de Reservas</span>
+        <span>Salas e Equipamentos Escolares</span>
     </div>
 </footer>
 </body>

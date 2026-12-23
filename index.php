@@ -28,7 +28,7 @@ if ($pdo instanceof PDO) {
 
         $dbLigada = true;
         $dbMensagem = sprintf(
-            'Ligação PDO à base de dados estabelecida com sucesso (%d recurso(s) registado(s)).',
+            'Ligação à base de dados ativa (%d recurso(s) registado(s)).',
             $totalRecursos
         );
     } catch (PDOException $ex) {
@@ -40,36 +40,53 @@ if ($pdo instanceof PDO) {
 
 renderHeader('EduSpace - Reserva de Salas e Equipamentos');
 ?>
-    <h1>Reserva de Salas e Equipamentos</h1>
-    <p class="subtitle">Estrutura modular do projeto EduSpace com sessão segura, proteção CSRF e PDO.</p>
+    <h1 class="page-title">Salas e Equipamentos</h1>
+    <p class="page-subtitle">Consulta e pedido de reserva de salas e equipamentos escolares.</p>
 
-    <div class="status-box <?= $dbLigada ? 'status-ok' : 'status-err' ?>" role="status">
-        <strong>Estado da Base de Dados:</strong> <?= e($dbMensagem) ?>
+    <div class="notice <?= $dbLigada ? 'notice-ok' : 'notice-err' ?>" role="status">
+        <?= e($dbMensagem) ?>
     </div>
 
     <?php if ($dbLigada): ?>
-        <?php if (empty($recursos)): ?>
-            <div class="card">
-                <p>Nenhum recurso ativo encontrado na base de dados.</p>
+        <section class="panel" aria-label="Listagem de recursos disponíveis">
+            <div class="panel-head">
+                <h2>Recursos disponíveis</h2>
+                <span class="panel-count"><?= count($recursos) ?> ativo(s)</span>
             </div>
-        <?php else: ?>
-            <section class="grid" aria-label="Recursos disponíveis">
-                <?php foreach ($recursos as $rec): ?>
-                    <article class="card">
-                        <div>
-                            <span class="badge <?= $rec['tipo'] === 'sala' ? 'badge-sala' : 'badge-equipamento' ?>">
-                                <?= e((string) $rec['tipo']) ?>
-                            </span>
-                            <h2><?= e((string) $rec['nome']) ?></h2>
-                            <p><?= e($rec['descricao'] ?: 'Sem descrição adicional.') ?></p>
-                        </div>
-                        <div class="card-meta">
-                            <strong>Responsável:</strong> <?= e($rec['responsavel_nome'] ?? 'Por atribuir') ?>
-                        </div>
-                    </article>
-                <?php endforeach; ?>
-            </section>
-        <?php endif; ?>
+
+            <?php if (empty($recursos)): ?>
+                <div style="padding:14px;color:var(--muted);">
+                    Não existem recursos ativos registados neste momento.
+                </div>
+            <?php else: ?>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Recurso</th>
+                                <th>Tipo</th>
+                                <th>Descrição</th>
+                                <th>Responsável</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($recursos as $rec): ?>
+                                <tr>
+                                    <td><strong><?= e((string) $rec['nome']) ?></strong></td>
+                                    <td>
+                                        <span class="tag <?= $rec['tipo'] === 'sala' ? 'tag-sala' : 'tag-equipamento' ?>">
+                                            <?= e($rec['tipo'] === 'sala' ? 'Sala' : 'Equipamento') ?>
+                                        </span>
+                                    </td>
+                                    <td><?= e($rec['descricao'] ?: '—') ?></td>
+                                    <td><?= e($rec['responsavel_nome'] ?? 'Por atribuir') ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php endif; ?>
+        </section>
     <?php endif; ?>
 <?php
 renderFooter();

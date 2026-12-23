@@ -22,5 +22,15 @@ try {
     $pdo = new PDO($dsn, DB_USER, DB_PASS, $options);
 } catch (PDOException $e) {
     error_log('EduSpace DB Connection Error: ' . $e->getMessage());
-    $dbErro = 'Não foi possível estabelecer ligação à base de dados.';
+
+    $codigoMysql = (int) ($e->errorInfo[1] ?? 0);
+    if ($codigoMysql === 1045) {
+        $dbErro = 'Não foi possível estabelecer ligação à base de dados: credenciais recusadas pelo servidor MySQL (verifique DB_USER e DB_PASS em config.php).';
+    } elseif ($codigoMysql === 1049) {
+        $dbErro = 'Não foi possível estabelecer ligação à base de dados: a base de dados definida em config.php não existe neste servidor.';
+    } elseif ($codigoMysql === 2002 || $codigoMysql === 2006) {
+        $dbErro = 'Não foi possível estabelecer ligação à base de dados: o serviço MySQL/MariaDB não está a responder em DB_HOST.';
+    } else {
+        $dbErro = 'Não foi possível estabelecer ligação à base de dados.';
+    }
 }
