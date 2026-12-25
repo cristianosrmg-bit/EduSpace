@@ -5,12 +5,31 @@ require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/seguranca.php';
 
 /**
+ * Devolve o caminho base do projeto, funcionando na raiz e em subpastas.
+ */
+function eduspaceBasePrefix(): string
+{
+    $scriptName = str_replace('\\', '/', (string) ($_SERVER['SCRIPT_NAME'] ?? '/'));
+    $dir = rtrim(str_replace('\\', '/', dirname($scriptName)), '/');
+
+    if ($dir !== '' && in_array(basename($dir), ['admin', 'responsavel'], true)) {
+        $dir = rtrim(str_replace('\\', '/', dirname($dir)), '/');
+    }
+
+    return $dir === '' || $dir === '.' ? '' : $dir;
+}
+
+/**
  * Renderiza o cabeçalho HTML5 institucional e a barra de navegação.
  */
 function renderHeader(string $titulo = 'EduSpace - Reserva de Salas e Equipamentos'): void
 {
     $autenticado = estaAutenticado();
     $utilizador = $autenticado ? obterUtilizadorAtual() : null;
+    $base = eduspaceBasePrefix();
+    $link = static function (string $caminho) use ($base): string {
+        return $base . '/' . ltrim($caminho, '/');
+    };
     ?>
 <!DOCTYPE html>
 <html lang="pt">
@@ -342,13 +361,23 @@ function renderHeader(string $titulo = 'EduSpace - Reserva de Salas e Equipament
 <header class="site-header">
     <div class="container header-inner">
         <div class="header-left">
-            <a href="index.php" class="brand">
+            <a href="<?= e($link('index.php')) ?>" class="brand">
                 <span class="brand-name">EduSpace</span>
                 <span class="brand-sub">Reserva de Salas e Equipamentos</span>
             </a>
 
             <nav class="main-nav" aria-label="Navegação principal">
-                <a href="index.php" class="nav-link">Recursos</a>
+                <a href="<?= e($link('index.php')) ?>" class="nav-link">Recursos</a>
+                <?php if ($utilizador !== null): ?>
+                    <a href="<?= e($link('reservar.php')) ?>" class="nav-link">Pedir Reserva</a>
+                    <a href="<?= e($link('minhas_reservas.php')) ?>" class="nav-link">Minhas Reservas</a>
+                    <?php if (in_array($utilizador['perfil'], ['responsavel', 'administrador'], true)): ?>
+                        <a href="<?= e($link('responsavel/reservas.php')) ?>" class="nav-link">Aprovações</a>
+                    <?php endif; ?>
+                    <?php if ($utilizador['perfil'] === 'administrador'): ?>
+                        <a href="<?= e($link('admin/recursos.php')) ?>" class="nav-link">Gerir Recursos</a>
+                    <?php endif; ?>
+                <?php endif; ?>
             </nav>
         </div>
 
@@ -357,10 +386,10 @@ function renderHeader(string $titulo = 'EduSpace - Reserva de Salas e Equipament
                 <span class="user-info">
                     <strong><?= e($utilizador['nome']) ?></strong> (<?= e($utilizador['perfil']) ?>)
                 </span>
-                <a href="logout.php" class="btn">Sair</a>
+                <a href="<?= e($link('logout.php')) ?>" class="btn">Sair</a>
             <?php else: ?>
-                <a href="login.php" class="btn">Entrar</a>
-                <a href="registo.php" class="btn btn-primary">Registar</a>
+                <a href="<?= e($link('login.php')) ?>" class="btn">Entrar</a>
+                <a href="<?= e($link('registo.php')) ?>" class="btn btn-primary">Criar Conta</a>
             <?php endif; ?>
         </div>
     </div>
