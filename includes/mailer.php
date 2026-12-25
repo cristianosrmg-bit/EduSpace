@@ -1,113 +1,101 @@
 <?php
+declare(strict_types=1);
 
-require_once __DIR__ . '/../config.php';
+require_once dirname(__DIR__) . '/config.php';
+require_once __DIR__ . '/PHPMailer/Exception.php';
+require_once __DIR__ . '/PHPMailer/PHPMailer.php';
+require_once __DIR__ . '/PHPMailer/SMTP.php';
+
+use PHPMailer\PHPMailer\Exception as MailException;
+use PHPMailer\PHPMailer\PHPMailer;
 
 /**
- * Envia um email por PHPMailer (SMTP) ou utiliza fallbacks seguros.
+ * Só considera o SMTP configurado quando SMTP_HOST, SMTP_USER e SMTP_PASS
+ * estão todos definidos e não vazios.
  */
-function enviarMail(string $para, string $assunto, string $corpoHtml, string $corpoTexto = ''): bool
+function smtpConfigurado(): bool
 {
-    $smtpHost = defined('SMTP_HOST') ? trim((string) SMTP_HOST) : '';
-    $smtpPort = defined('SMTP_PORT') ? (int) SMTP_PORT : 0;
-    $smtpUser = defined('SMTP_USER') ? trim((string) SMTP_USER) : '';
-    $smtpPass = defined('SMTP_PASS') ? (string) SMTP_PASS : '';
+    return defined('SMTP_HOST') && trim((string) SMTP_HOST) !== ''
+        && defined('SMTP_USER') && trim((string) SMTP_USER) !== ''
+        && defined('SMTP_PASS') && trim((string) SMTP_PASS) !== '';
+}
 
-    $smtpConfigurado = $smtpHost !== '' &&
-        $smtpPort > 0 &&
-        $smtpUser !== '' &&
-        $smtpPass !== '';
-
-    try {
-        $autoload = dirname(__DIR__) . '/vendor/autoload.php';
-        $phpMailerClass = dirname(__DIR__) . '/vendor/phpmailer/phpmailer/src/PHPMailer.php';
-
-        if (is_file($autoload)) {
-            require_once $autoload;
-        } elseif (is_file($phpMailerClass)) {
-            require_once dirname(__DIR__) . '/vendor/phpmailer/phpmailer/src/Exception.php';
-            require_once dirname(__DIR__) . '/vendor/phpmailer/phpmailer/src/SMTP.php';
-            require_once $phpMailerClass;
-        }
-
-        if (class_exists('PHPMailer\\PHPMailer\\PHPMailer')) {
-            if (!$smtpConfigurado) {
-                throw new RuntimeException('Configuracao SMTP incompleta');
-            }
-
-            $mail = new \PHPMailer\PHPMailer\PHPMailer(true);
-            $mail->isSMTP();
-            $mail->Host = $smtpHost;
-            $mail->Port = $smtpPort;
-            $mail->SMTPAuth = true;
-            $mail->Username = $smtpUser;
-            $mail->Password = $smtpPass;
-            $mail->CharSet = 'UTF-8';
-
-            $mail->SMTPSecure = $smtpPort === 465
-                ? \PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_SMTPS
-                : \PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_STARTTLS;
-
-            $mail->setFrom($smtpUser, 'EduSpace');
-            $mail->addAddress($para);
-            $mail->Subject = $assunto;
-            $mail->isHTML(true);
-            $mail->Body = $corpoHtml;
-            $mail->AltBody = $corpoTexto !== ''
-                ? $corpoTexto
-                : strip_tags($corpoHtml);
-
-            return $mail->send();
-        }
-    } catch (Throwable $erro) {
-        error_log('EduSpace: falha ao preparar ou enviar email por PHPMailer.');
-    }
-
-    if ($smtpConfigurado) {
-        $textoPlano = $corpoTexto !== '' ? $corpoTexto : strip_tags($corpoHtml);
-        $cabecalhos = [
-            'MIME-Version: 1.0',
-            'Content-Type: text/html; charset=UTF-8',
-            'From: EduSpace <' . $smtpUser . '>',
-            'Content-Transfer-Encoding: 8bit',
-        ];
-
-        try {
-            $enviado = mail(
-                $para,
-                $assunto,
-                $corpoHtml . "\n\n--\nTexto alternativo:\n" . $textoPlano,
-                implode("\r\n", $cabecalhos)
-            );
-            if (!$enviado) {
-                error_log('EduSpace: a funcao nativa mail() nao conseguiu enviar o email.');
-            }
-            return $enviado;
-        } catch (Throwable $erro) {
-            error_log('EduSpace: excecao ao enviar email com a funcao nativa mail().');
-        }
-    }
-
-    $diretorioLogs = dirname(__DIR__) . '/logs';
-    $ficheiroLog = $diretorioLogs . '/emails.log';
+/**
+ * Grava o email localmente em logs/emails.log na raiz do projeto.
+ */
+function registarEmailLocal(string $destinatario, string $assunto, string $corpoHtml, string $corpoTexto): bool
+{
+    $diretorioLogs = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'logs';
+    $ficheiroLog = $diretorioLogs . DIRECTORY_SEPARATOR . 'emails.log';
 
     try {
         if (!is_dir($diretorioLogs) && !mkdir($diretorioLogs, 0755, true) && !is_dir($diretorioLogs)) {
-            throw new RuntimeException('Nao foi possivel criar o diretorio de logs');
+            throw new RuntimeException('Nao foi possivel criar o diretorio logs/');
         }
 
         $entrada = sprintf(
             "[%s]\nPara: %s\nAssunto: %s\nTexto:\n%s\nHTML:\n%s\n%s\n",
             date('Y-m-d H:i:s'),
-            $para,
+            $destinatario,
             $assunto,
-            $corpoTexto !== '' ? $corpoTexto : strip_tags($corpoHtml),
+            $corpoTexto,
             $corpoHtml,
             str_repeat('-', 72)
         );
 
         return file_put_contents($ficheiroLog, $entrada, FILE_APPEND | LOCK_EX) !== false;
     } catch (Throwable $erro) {
-        error_log('EduSpace: nao foi possivel escrever o email no log local.');
+        error_log('EduSpace Mailer Log Error: nao foi possivel gravar em logs/emails.log.');
+        return false;
+    }
+}
+
+/**
+ * Envia um email HTML (com alternativa em texto) via PHPMailer SMTP,
+ * ou grava em logs/emails.log quando o ambiente local não tem SMTP configurado.
+ */
+function enviarMail(string $destinatario, string $assunto, string $corpoHtml, string $corpoTexto = ''): bool
+{
+    $textoAlternativo = trim($corpoTexto) !== ''
+        ? $corpoTexto
+        : trim(strip_tags(str_replace(['<br>', '<br/>', '<br />', '</p>', '</div>'], "\n", $corpoHtml)));
+
+    if (!smtpConfigurado()) {
+        return registarEmailLocal($destinatario, $assunto, $corpoHtml, $textoAlternativo);
+    }
+
+    $mail = new PHPMailer(true);
+
+    try {
+        $porta = defined('SMTP_PORT') && (int) SMTP_PORT > 0 ? (int) SMTP_PORT : 465;
+        $smtpUser = trim((string) SMTP_USER);
+
+        $mail->CharSet = 'UTF-8';
+        $mail->Encoding = 'base64';
+        $mail->isSMTP();
+        $mail->Host = trim((string) SMTP_HOST);
+        $mail->Port = $porta;
+        $mail->SMTPAuth = true;
+        $mail->Username = $smtpUser;
+        $mail->Password = (string) SMTP_PASS;
+        $mail->Timeout = 15;
+        $mail->SMTPSecure = ($porta === 587)
+            ? PHPMailer::ENCRYPTION_STARTTLS
+            : PHPMailer::ENCRYPTION_SMTPS;
+
+        $mail->setFrom($smtpUser, 'EduSpace');
+        $mail->addAddress($destinatario);
+        $mail->isHTML(true);
+        $mail->Subject = $assunto;
+        $mail->Body = $corpoHtml;
+        $mail->AltBody = $textoAlternativo;
+
+        return $mail->send();
+    } catch (MailException $erro) {
+        error_log('EduSpace Mailer SMTP Error: ' . ($mail->ErrorInfo !== '' ? $mail->ErrorInfo : $erro->getMessage()));
+        return false;
+    } catch (Throwable $erro) {
+        error_log('EduSpace Mailer Error: falha inesperada ao enviar email.');
         return false;
     }
 }
