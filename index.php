@@ -67,12 +67,17 @@ renderHeader('EduSpace - Reserva de Salas e Equipamentos');
                                 <th>Tipo</th>
                                 <th>Descrição</th>
                                 <th>Responsável</th>
+                                <th>Ações</th>
                             </tr>
                         </thead>
                         <tbody>
                             <?php foreach ($recursos as $rec): ?>
                                 <tr>
-                                    <td><strong><?= e((string) $rec['nome']) ?></strong></td>
+                                    <td>
+                                        <a href="recurso.php?id=<?= (int) $rec['id'] ?>">
+                                            <strong><?= e((string) $rec['nome']) ?></strong>
+                                        </a>
+                                    </td>
                                     <td>
                                         <span class="tag <?= $rec['tipo'] === 'sala' ? 'tag-sala' : 'tag-equipamento' ?>">
                                             <?= e($rec['tipo'] === 'sala' ? 'Sala' : 'Equipamento') ?>
@@ -80,6 +85,10 @@ renderHeader('EduSpace - Reserva de Salas e Equipamentos');
                                     </td>
                                     <td><?= e($rec['descricao'] ?: '—') ?></td>
                                     <td><?= e($rec['responsavel_nome'] ?? 'Por atribuir') ?></td>
+                                    <td style="white-space:nowrap;">
+                                        <a href="recurso.php?id=<?= (int) $rec['id'] ?>" class="btn">Ver ficha</a>
+                                        <a href="reservar.php?recurso_id=<?= (int) $rec['id'] ?>" class="btn btn-primary">Reservar</a>
+                                    </td>
                                 </tr>
                             <?php endforeach; ?>
                         </tbody>
